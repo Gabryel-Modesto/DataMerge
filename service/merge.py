@@ -86,7 +86,6 @@ def juntarTabelas(arquivo1, arquivo2, chave1="CODPROD", chave2="CODPROD"):
 
         if coluna_principal in resultado.columns:
 
-            # Identifica células vazias
             vazios = (
                 resultado[coluna_principal].isna()
                 | resultado[coluna_principal]
@@ -95,12 +94,10 @@ def juntarTabelas(arquivo1, arquivo2, chave1="CODPROD", chave2="CODPROD"):
                 .eq("")
             )
 
-            # Preenche somente os campos vazios
             resultado.loc[vazios, coluna_principal] = (
                 resultado.loc[vazios, coluna_cliente]
             )
 
-            # Remove coluna auxiliar
             resultado = resultado.drop(columns=[coluna_cliente])
 
     # Calcula os registros encontrados
@@ -110,9 +107,22 @@ def juntarTabelas(arquivo1, arquivo2, chave1="CODPROD", chave2="CODPROD"):
 
     resultado = resultado.drop(columns="_merge")
 
-    # Remove chave duplicada, caso tenham nomes diferentes
+    # Remove chave duplicada
     if chave1 != chave2 and chave2 in resultado.columns:
         resultado = resultado.drop(columns=chave2)
+
+    # Converte preços para números, preservando textos como INF. CUSTO
+    if "PRECO RESPONDIDO" in resultado.columns:
+
+        preco = pd.to_numeric(
+            resultado["PRECO RESPONDIDO"],
+            errors="coerce"
+        )
+
+        resultado["PRECO RESPONDIDO"] = preco.where(
+            preco.notna(),
+            resultado["PRECO RESPONDIDO"]
+        )
 
     # Relatório da operação
     relatorio = {
@@ -125,11 +135,36 @@ def juntarTabelas(arquivo1, arquivo2, chave1="CODPROD", chave2="CODPROD"):
     # Exporta resultado para Excel
     arquivo_saida = BytesIO()
 
-    resultado.to_excel(
-        arquivo_saida,
-        index=False,
-        engine="xlsxwriter"
-    )
+    with pd.ExcelWriter(arquivo_saida, engine="xlsxwriter") as writer:
+
+        resultado.to_excel(
+            writer,
+            index=False,
+            sheet_name="Resultado"
+        )
+
+        workbook = writer.book
+        worksheet = writer.sheets["Resultado"]
+
+        # Formatação monetária brasileira
+        formato_moeda = workbook.add_format({
+            "num_format": '"R$" #,##0.00',
+            "align": "right"
+        })
+
+        # Formata a coluna PRECO RESPONDIDO
+        if "PRECO RESPONDIDO" in resultado.columns:
+
+            indice_coluna = resultado.columns.get_loc(
+                "PRECO RESPONDIDO"
+            )
+
+            worksheet.set_column(
+                indice_coluna,
+                indice_coluna,
+                22,
+                formato_moeda
+            )
 
     arquivo_saida.seek(0)
 
