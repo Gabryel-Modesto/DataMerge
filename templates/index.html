@@ -22,6 +22,10 @@
         <strong>Erro</strong>
         <span id="mensagemErro"></span>
       </div>
+      <div id="alertaSucesso" class="alerta alerta-sucesso">
+        <strong>Concluído:</strong>
+        <span id="mensagemSucesso"></span>
+      </div>
       <section class="caixa">
         <form method="post" id="formulario">
           <label for="arquivo1">Arquivo Principal</label>
@@ -38,6 +42,9 @@
             </button>
           </div>
 
+          <label for="chave1">Coluna de comparação (principal)</label>
+          <input type="text" name="chave1" id="chave1" value="CODPROD" />
+
           <label for="arquivo2">Arquivo Secundário</label>
           <div class="arquivo-container">
             <input
@@ -51,6 +58,9 @@
               ×
             </button>
           </div>
+
+          <label for="chave2">Coluna de comparação (secundário)</label>
+          <input type="text" name="chave2" id="chave2" value="CODPROD" />
 
           <button type="submit" class="btn" id="btnPrimario">Baixar</button>
         </form>

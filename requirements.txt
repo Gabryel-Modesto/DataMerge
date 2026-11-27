@@ -2,4 +2,6 @@ Flask
 Flask-Cors
 pandas
 openpyxl
+xlrd
+xlsxwriter
 gunicorn

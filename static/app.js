@@ -5,20 +5,29 @@ const arquivo2 = document.getElementById("arquivo2");
 const formulario = document.getElementById("formulario");
 const alertaError = document.getElementById("alertaErro");
 const mensagemErro = document.getElementById("mensagemErro");
+const alertaSucesso = document.getElementById("alertaSucesso");
+const mensagemSucesso = document.getElementById("mensagemSucesso");
 const removerArquivo1 = document.getElementById("removerArquivo1");
 const removerArquivo2 = document.getElementById("removerArquivo2");
 const btnPrimario = document.getElementById("btnPrimario");
-const temaSalo = localStorage.getItem("tema");
+const temaSalvo = localStorage.getItem("tema");
 const API_URL = "/merge";
 
 function mostrarErro(mensagem) {
+  alertaSucesso.classList.remove("visivel");
   mensagemErro.textContent = mensagem;
   alertaError.classList.add("visivel");
 
   setTimeout(() => {
     alertaError.classList.remove("visivel");
-  }, 4000);
-};
+  }, 5000);
+}
+
+function mostrarSucesso(mensagem) {
+  alertaError.classList.remove("visivel");
+  mensagemSucesso.textContent = mensagem;
+  alertaSucesso.classList.add("visivel");
+}
 
 removerArquivo1.addEventListener("click", () => {
   arquivo1.value = "";
@@ -41,23 +50,23 @@ btn.addEventListener("click", () => {
 });
 
 // Mantendo o tema salvo no localStorage
-if(temaSalo === "escuro") {
+if (temaSalvo === "escuro") {
   Root.setAttribute("data-tema", "escuro");
 }
 
 // Validando campos
 function validarDados() {
-  if (!arquivo1.value || !arquivo2.value) {
-    mostrarErro("Campo não pode ser vázio!");
+  if (!arquivo1.files.length || !arquivo2.files.length) {
+    mostrarErro("Selecione os dois arquivos!");
     return false;
   }
   return true;
-};
+}
 
 // Fetch
 async function enviarDados(formData) {
   btnPrimario.textContent = "Processando...";
-  btnPrimario.disable = true;
+  btnPrimario.disabled = true;
 
   try {
     const res = await fetch(API_URL, {
@@ -66,35 +75,45 @@ async function enviarDados(formData) {
     });
 
     if (!res.ok) {
-      const erro = await res.json();
-      mostrarErro(erro.erro);
+      // Se o servidor caiu (502/504), a resposta não é JSON
+      let msg = "O servidor demorou demais ou ficou sem memória. Tente um arquivo menor.";
+      try {
+        const erro = await res.json();
+        msg = erro.erro || msg;
+      } catch (_) {}
+      mostrarErro(msg);
       return;
+    }
+
+    // Relatório da validação
+    const rel = JSON.parse(res.headers.get("X-Relatorio") || "{}");
+    if (rel.total !== undefined) {
+      let texto = `${rel.encontrados} de ${rel.total} itens encontrados`;
+      if (rel.nao_encontrados > 0) texto += ` | ${rel.nao_encontrados} sem correspondência`;
+      if (rel.duplicados_removidos > 0) texto += ` | ${rel.duplicados_removidos} duplicados ignorados no secundário`;
+      mostrarSucesso(texto);
     }
 
     // Pegando a resposta que veio do Flask
     const blob = await res.blob();
-
-    // Criando uma URL temporária
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement("a");
-
     link.href = url;
-
     link.download = "DataMerge.xlsx";
-
+    document.body.appendChild(link);
     link.click();
+    link.remove();
 
-    URL.revokeObjectURL(url);
-
+    // Espera um pouco antes de liberar a URL, senão o download pode falhar
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   } catch (error) {
-    mensagemErro("Não foi possível conectar ao servidor!");
-
+    mostrarErro("Não foi possível conectar ao servidor!");
   } finally {
     btnPrimario.textContent = "Baixar";
-    btnPrimario.disable = false;
-  };
-};
+    btnPrimario.disabled = false;
+  }
+}
 
 // Enviando para o BackEnd
 formulario.addEventListener("submit", (e) => {
@@ -105,6 +124,5 @@ formulario.addEventListener("submit", (e) => {
   }
 
   const formData = new FormData(formulario);
-
   enviarDados(formData);
 });
