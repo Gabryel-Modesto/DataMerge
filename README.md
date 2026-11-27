@@ -47,6 +47,6 @@ Ao final do processamento, o sistema gera automaticamente uma nova planilha Exce
 
 ## 🌐 Acesse
 
-[🚀 Acessar o DataMerge](https://datamerge-4itn.onrender.com/)
+[🚀 Acessar o DataMerge](https://datamerge-dcte.onrender.com/)
 
 > O DataMerge está hospedado no Render e pode ser utilizado diretamente pelo navegador.
